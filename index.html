@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie · Food delivery</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ef;color:#202b24;font:16px/1.5 system-ui,sans-serif}
+header,main,.row,.actions,.line{display:flex;align-items:center;gap:12px}
+header,main{max-width:1150px;margin:auto;padding:22px 4%}header{justify-content:space-between}
+strong{font-size:23px;letter-spacing:-1px}strong span{color:#db4819}
+button,input,select{font:inherit;border:1px solid #dddcd6;border-radius:12px;padding:11px 15px;background:white;color:inherit;min-width:0}
+button{cursor:pointer;font-weight:600;font-size:14px}button:hover{border-color:#dc4819}button:disabled{opacity:.55}
+.primary{background:#184d3b;color:white;border-color:transparent}
+main{align-items:flex-start;padding-top:6px;gap:22px}
+section,aside,dialog{background:white;border:1px solid #e6e3db;border-radius:24px;overflow:hidden}
+section{flex:1;min-width:0}aside{width:32%;padding:24px}h1,h2,p{margin:0 0 10px}
+h1{font:normal clamp(32px,4vw,48px)/1.08 Georgia,serif;letter-spacing:-1.4px}
+h2{font-size:20px;letter-spacing:-.5px}
+.hero{background:#ffdfc4;padding:30px;position:relative}
+svg{float:right;width:24%;max-width:135px}
+small,summary{font-size:13px;color:#62675f}
+#feed{padding:22px 24px;min-height:32vh;max-height:46vh;overflow:auto;overflow-wrap:anywhere}
+.bubble{background:#f5f5f0;border-radius:16px 16px 16px 2px;margin:5px 0 14px;width:fit-content;max-width:92%;padding:12px 16px}
+.me{margin-left:auto;background:#194936;color:white;border-radius:16px 16px 2px 16px}
+summary{cursor:pointer}details{margin:4px;font:13px monospace;white-space:pre-wrap}
+.actions{flex-wrap:wrap;gap:6px;padding:0 20px 12px}.actions button{font-size:13px;padding:7px 11px;border-radius:30px}
+#compose{padding:14px;border-top:1px solid #eee}#message{flex:1;border:none}
+#compose button{background:#d94514;color:white;border:none}
+.line{justify-content:space-between;border-top:1px solid #eee;padding:14px 0}
+#cart{margin:20px 0}aside p{font-size:14px}
+dialog{padding:26px;width:min(94vw,470px);max-height:95vh;overflow:auto}dialog::backdrop{background:#17291f70}
+label{display:block;font-size:14px;margin-bottom:10px}label input,label select{display:block;width:100%}
+.row label{flex:1}#error{color:#a32e0b}#close{float:right}
+@media(max-width:760px){main{display:block}aside{margin-top:14px;width:100%}.hero{padding:22px}header{flex-wrap:wrap}#feed{min-height:22vh}strong{font-size:20px}}
+</style>
+<header><strong>✦ Twiggy <span>Genie</span></strong><div class="row"><button id="account">Sign in</button><button id="demo" class="primary">Try demo</button></div></header>
+<main>
+<section>
+<div class="hero">
+<svg viewBox="0 0 150 120" aria-hidden="true">
+<g fill="none" stroke="#194936" stroke-width="5" stroke-linecap="round">
+<path d="M66 39Q56 30 66 20T66 5M86 36Q77 27 86 16M47 41Q38 32 47 23"/>
+<path d="M14 53Q70 32 126 53L14 53" fill="#fff7db"/>
+<path d="M12 54Q22 103 70 103T128 54Z" fill="#f4622c"/>
+<path d="M47 105H94M54 70v4M86 70v4M65 79q5 7 10 0"/></g>
+<path d="M125 3Q125 23 145 23Q125 23 125 43Q125 23 105 23Q125 23 125 3" fill="#dc4819"/>
+</svg>
+<h1>What’s cooking?</h1><p id="subtitle">Tell me your cravings, budget and timing.</p>
+<small>Simulated orders · No payment required</small>
+</div>
+<div id="feed" aria-live="polite"></div>
+<div class="actions" id="ideas"></div>
+<form id="compose" class="row"><input id="message" aria-label="Message Genie" placeholder="Ask Genie for a meal…" maxlength="500" required autocomplete="off"><button>Send ↑</button></form>
+</section>
+<aside><h2>Your cart</h2><small id="location">Choose a delivery profile</small><div id="cart">Your cart is empty.</div>
+<div class="row"><button id="preview" class="primary">Review cart</button><button id="clear">Clear</button></div>
+<div id="order"></div></aside>
+</main>
+<dialog id="dialog">
+<button id="close">×</button><h2 id="heading">Sign in</h2>
+<form id="auth">
+<div id="login"><label>Email<input id="email" type="email" autocomplete="username"></label>
+<label>Password (10+ characters)<input type="password" id="password" minlength="10"></label></div>
+<div id="settings">
+<div class="row"><label>City<select id="city"></select></label><label>Diet<select id="diet"><option>veg</option><option>eggetarian</option><option>jain</option><option>nonveg</option></select></label></div>
+<label>Address<input id="address" value="City centre"></label>
+<div class="row"><label>Latitude (optional)<input id="lat" type="number" step="any"></label><label>Longitude<input id="lng" type="number" step="any"></label></div>
+<label>Budget in ₹<input id="budget" type="number" min="1" value="500"></label>
+<label>Allergies, comma separated<input id="allergens" placeholder="peanut, tree_nut"></label>
+<p><small>egg, dairy, peanut, tree_nut, soy, gluten, shellfish. Saving clears the cart. ETA uses city centre unless coordinates are provided.</small></p>
+</div>
+<p id="error"></p><div class="row"><button class="primary" id="save">Sign in</button><button type="button" id="toggle">Create account</button></div>
+</form></dialog>
+<script>
+const $=id=>document.getElementById(id)
+let token=sessionStorage.token, mode, busy=false
+function node(parent,tag,text,cls=''){
+ const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n
+}
+function say(text,who=''){node($('feed'),'div',text,'bubble '+who);scrollFeed()}
+function scrollFeed(){$('feed').scrollTop=$('feed').scrollHeight}
+function sending(active){
+ busy=active
+ for(const el of document.querySelectorAll('#compose button,#ideas button,#account,#preview,#clear')){
+   el.disabled=active || (['preview','clear'].includes(el.id) && !hasItems)
+ }
+}
+let hasItems=false, visibleOrder
+function ideas(...choices){
+ $('ideas').replaceChildren()
+ for(const choice of choices){
+ const button=node($('ideas'),'button',choice)
+ button.disabled=busy
+ button.onclick=()=>send(choice)
+ }
+}
+for(const city of ['Bengaluru','Mumbai','Delhi','Pune','Chennai','Hyderabad'])node($('city'),'option',city)
+async function api(path,data,method=data?'POST':'GET'){
+ const res=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(data)})
+ if(res.status===401 && token){sessionStorage.removeItem("token");location.reload()}
+ if(!res.ok){const detail=(await res.json()).detail;throw Error(typeof detail==='string'?detail:'Check your profile fields and allergy names.')}
+ return (path==='chat'||path.endsWith('/events'))?res.body.pipeThrough(new TextDecoderStream()).getReader():res.json()
+}
+function access(next){
+ mode=next;$('settings').hidden=mode==='login';$('login').hidden=mode==='profile'
+ $('toggle').textContent={profile:'Log out',signup:'Sign in',login:'Create account'}[mode]
+ $('heading').textContent=$('save').textContent={profile:'Save profile',signup:'Create account',login:'Sign in'}[mode]
+ $('error').textContent='';$('dialog').showModal()
+}
+$('close').onclick=()=>$('dialog').close()
+$('account').onclick=()=>access(token?'profile':'login')
+$('toggle').onclick=async()=>{if(token){await api("logout",{});sessionStorage.removeItem("token");location.reload()}else access(mode==='login'?'signup':'login')}
+$('auth').onsubmit=async e=>{
+ e.preventDefault()
+ const profile={city:$('city').value,diet:$('diet').value,address:$('address').value,budget:+$('budget').value,
+ lat:$('lat').valueAsNumber,lng:$('lng').valueAsNumber,allergens:$('allergens').value.split(',').map(s=>s.trim()).filter(Boolean)}
+ try{
+ if(token)await api('profile',profile,'PUT')
+ else sessionStorage.token=(await api(mode,{email:$('email').value,password:$('password').value,...(mode==='signup'?{profile}:{})})).token
+ location.reload()
+ }catch(e){$('error').textContent=e.message}
+}
+$('demo').onclick=async()=>{sessionStorage.token=(await api('eval/token',{city:'Bengaluru',diet:'veg',allergens:['peanut']})).token;location.reload()}
+async function refresh(){
+ const c=await api('view_cart',{}), box=$('cart')
+ box.replaceChildren()
+ node(box,'p',c.restaurant||'Your cart is empty.')
+ for(const i of c.items){
+ const row=node(box,'div','','line');node(row,'b',i.quantity+' × '+i.name);node(row,'span','₹'+i.price*i.quantity)
+ node(box,'small',i.veg_type+' · Spice '+i.spice_level+'/5 · Listed allergens: '+(i.allergens.join(', ')||'none'))
+ }
+ if(c.total)node(box,'b','₹'+c.total+' total · '+c.eta_minutes+' min','line')
+ hasItems=Boolean(c.total);sending(busy)
+}
+async function watch(id){
+ try{
+ const reader=await api('orders/'+id+'/events')
+ let buffer=''
+ while(true){
+ const {value,done}=await reader.read()
+ if(done)break
+ const frames=(buffer+value).split('\n\n');buffer=frames.pop()
+ for(const frame of frames){
+ const status=frame.slice(6)
+ say('Live · '+id.slice(-6)+' · '+status)
+ if(visibleOrder===id && ['PREPARING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'].includes(status)){
+ for(const button of $('ideas').children){
+ if(button.textContent==='Cancel order' || (button.textContent==='Track order' && ['DELIVERED','CANCELLED'].includes(status)))button.remove()
+ }
+ }
+ }
+ }
+ }catch(e){say('Live updates interrupted. Type track order to check status.')}
+}
+async function send(text){
+ if(!token)return access('login')
+ if(busy||!text.trim())return
+ sending(true);$('message').value='';say(text,'me');ideas()
+ try{
+ const reader=await api('chat',{text});let buf='',bubble
+ while(true){
+ const {value,done}=await reader.read();if(done)break
+ const lines=(buf+value).split('\n');buf=lines.pop()
+ for(const line of lines){
+ const r=JSON.parse(line)
+ if(r.tool){
+ const d=node($('feed'),'details','');node(d,'summary','↳ '+r.tool.replaceAll('_',' '));node(d,'div',JSON.stringify(r.args,null,2));scrollFeed()
+ }else if(r.delta){
+ bubble??=node($('feed'),'div','','bubble')
+ bubble.append(r.delta);scrollFeed()
+ }else{
+ if(!bubble)say(r.text)
+ if(r.kind==='usual')ideas('Review usual','No')
+ else if(r.alternative)ideas('Show alternative','No')
+ else if(['preview','again'].includes(r.kind))ideas('Yes','No','Make it two','Something less spicy')
+ else ideas('My usual','Spicy under ₹300','Masala dosa','A dessert under ₹150')
+ if(r.order)visibleOrder=r.order.order_id
+ if(r.kind==='ordered')watch(r.order.order_id)
+ if(r.order && ['PLACED','ACCEPTED'].includes(r.order.status))ideas('Track order','Cancel order')
+ else if(r.order && ['PREPARING','OUT_FOR_DELIVERY'].includes(r.order.status))ideas('Track order')
+ }
+ }
+ }
+ await refresh()
+ }catch(e){say(e.message)}finally{sending(false)}
+}
+$('compose').onsubmit=e=>{e.preventDefault();send($('message').value)}
+$('preview').onclick=()=>send('Preview')
+$('clear').onclick=()=>send('Clear cart')
+async function start(){
+ sending(false)
+ ideas('My usual','Spicy under ₹300','Masala dosa','A dessert under ₹150')
+ if(!token)return say('Try the demo with a vegetarian profile in Bengaluru, or sign in to set your own preferences.')
+ const p=await api('profile')
+ for(const [k,v] of Object.entries(p))$(k).value=v??''
+ $('demo').hidden=true;$('account').textContent=p.city+' · Profile'
+ $('subtitle').textContent=p.diet+' · ₹'+p.budget+' limit · Avoiding '+(p.allergens.join(', ')||'no allergens')
+ $('location').textContent=p.address+', '+p.city
+ say('What would you like? I’ll check your preferences and show the total before ordering.')
+ await refresh()
+}
+start().catch(e=>say(e.message))
+</script>
+</html>

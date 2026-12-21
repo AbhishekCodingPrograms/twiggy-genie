@@ -1,0 +1,92 @@
+"""Run against a local instance with a fresh browser context."""
+import secrets
+import shutil
+from playwright.sync_api import sync_playwright, expect
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(4000)
+    page.goto("http://127.0.0.1:8000/")
+    click = page.click
+    def check(selector, text):
+        expect(page.locator(selector)).to_contain_text(text, timeout=4000)
+
+    def send(text):
+        page.fill("#message", text)
+        page.press("#message", "Enter")
+
+    click("#demo")
+    check("#account", "Bengaluru")
+    send("spicy under ₹300 in 30 minutes, no peanuts")
+    check("#cart", "₹272")
+    check("#feed", "Say yes")
+    click("#ideas button:text-is('Make it two')")
+    check("#feed", "exceeds")
+    click("#preview")
+    click("#ideas button:text-is('Yes')")
+    check("#feed", "Placed order")
+    check("#cart", "empty")
+    click("#ideas button:text-is('Track order')")
+    check("#feed", "PLACED")
+    click("#ideas button:text-is('Cancel order')")
+    check("#feed", "CANCELLED")
+    expect(page.locator("#ideas")).not_to_contain_text("Cancel order")
+    print("Demo and checkout passed")
+    click("#account")
+    click("#toggle")
+    check("#account", "Sign in")
+    page.set_viewport_size({"width": 375, "height": 800})
+    click("#account")
+    click("#toggle")
+    email = secrets.token_hex(6)+"@example.test"
+    password = secrets.token_urlsafe(16)
+    def credentials():
+        page.fill("#email", email)
+        page.fill("#password", password)
+        click("#save")
+
+    credentials()
+    check("#account", "Bengaluru")
+    click("#account")
+    page.fill("#address", "Test Lane")
+    click("#save")
+    check("#location", "Test Lane")
+    click("#account")
+    click("#toggle")
+    check("#account", "Sign in")
+    click("#account")
+    credentials()
+    check("#location", "Test Lane")
+    click("#account")
+    page.select_option("#city", "Mumbai")
+    page.fill("#allergens", "tree_nut")
+    click("#save")
+    check("#account", "Mumbai")
+    send("a dessert under 150")
+    check("#ideas", "Show alternative")
+    check("#cart", "empty")
+    click("#ideas button:text-is('Show alternative')")
+    check("#feed", "Say yes")
+    check("#cart", "₹")
+    remembered = page.locator("#cart .line b").first.inner_text()
+    click("#ideas button:text-is('Yes')")
+    check("#feed", "Placed order")
+    expect(page.locator("#feed")).to_contain_text("DELIVERED", timeout=140000)
+    for stage in ("PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY"):
+        check("#feed", " · " + stage)
+    page.reload()
+    check("#location", "Test Lane")
+    click("#ideas button:text-is('My usual')")
+    check("#feed", "Your usual is")
+    check("#cart", "empty")
+    click("#ideas button:text-is('Review usual')")
+    check("#feed", "Say yes")
+    check("#cart", "₹")
+    check("#cart", remembered)
+    print("Live tracking and preference recall passed")
+    assert not errors, errors
+    print("Mobile signup, profile and login passed")
+    browser.close()
